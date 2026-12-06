@@ -1,3 +1,91 @@
+# rmet 0.5.0
+
+## Reference data
+
+* `inmet_official_normals()` downloads and reads the official INMET 1991-2020 climatological normals (rainfall, mean temperature, relative humidity, wind speed and evaporation: monthly and annual values for every station that INMET calculated). The spreadsheet is cached, the layout is read from its header row, and a changed layout stops with an error instead of returning wrong columns. Needs the readxl package (Suggests).
+* `inmet_et0_grid()` and `inmet_et0_at()` give the maps of design reference evapotranspiration for Brazil (Dias et al. 2020, Zenodo, CC-BY-4.0, about 1 km): the maximum of the year or of each month, downloaded once (about 42 MB each, into the cache) and sampled at any points. The maps mask water bodies, so a point whose cell is empty (Porto Alegre, Manaus) gets the mean of the nearest cells with data. On 60 stations the values equal terra's own extraction wherever the cell has data. Needs the terra package (Suggests).
+* The data of both are downloaded on demand; nothing is added to the package size, and none of the three packages is needed for the rest of rmet.
+
+## Spatial
+
+* `inmet_interpolate()` gains `method = "kriging"`: ordinary kriging on the `k` nearest stations with a spherical or exponential variogram fitted automatically (nugget, partial sill, range), returning the kriging standard error `se` and the fitted variogram. Checked against gstat with the same variogram and neighbours (differences below 0.1 in values of about 1500).
+
+## Performance
+
+* `inmet_read()` and `inmet_get()` keep the parsed data of every station file
+  in `<cache>/<year>.parsed/` the first time it is read (`parsed_cache = TRUE`,
+  or `options(rmet.parsed_cache = FALSE)` to turn it off). Reading a full year
+  again takes a few seconds instead of about 14 s, and one station about 0.1 s.
+  The cache is filled lazily, is discarded when the archive changes, never
+  replaces the archive as the source of truth (a damaged cache file is just
+  parsed again), and is removed by `inmet_cache_clear()`. The result is
+  identical to reading the archive: checked on 4.2 million rows (year 2023).
+  The scripts in `bench/` reproduce the timings.
+* Station files of an archive are now read in station order, which makes
+  the result of past years sorted without a final reordering.
+
+## New features
+
+* `inmet_export_parquet()` writes each year to a Parquet file (Hive-style
+  `year=<year>/` folders that `arrow`, DuckDB, pandas or Spark open as one
+  dataset), and `inmet_read_parquet()` reads them back, optionally only some
+  stations, columns or dates. For 2023 (4.2 million rows) the export takes about
+  20 s once (124 MB with zstd) and a full year then loads in about 2 s, against
+  about 9 s from the parsed cache. A year already exported from the same archive
+  is skipped. Needs the `nanoparquet` package (Suggests). The result is
+  identical to `inmet_read()`, and with `drop_empty = FALSE` it matches the
+  4,966,920 rows of the same year in climateBR value by value.
+* Extreme value analysis. `inmet_annual_maxima()` extracts block maxima (or
+  minima) of any variable over any number of hours or days, in calendar or
+  hydrological years, with a completeness rule. `inmet_gev_fit()` fits the GEV
+  by maximum likelihood, generalized maximum likelihood (Martins and Stedinger)
+  or L-moments, with a likelihood-ratio test of the shape, and
+  `inmet_return_level()` and `inmet_return_levels()` give return levels with
+  delta-method or profile-likelihood intervals. `inmet_idf()` builds
+  intensity-duration-frequency curves from hourly rainfall.
+  `rmet_rgev()` simulates GEV values.
+* Peaks over a threshold: `inmet_pot()` (declustering by runs),
+  `inmet_gpd_fit()`, `inmet_pot_return_levels()` (intervals that include the
+  uncertainty of the rate of peaks) and `inmet_gpd_stability()` for the choice
+  of the threshold.
+* `inmet_fill_neighbors()` fills long gaps (and, optionally, absent rows) from
+  the best neighbouring stations by regression, and `inmet_qc_spatial()` flags
+  values that every neighbour contradicts. On the 45 stations of Rio Grande do
+  Sul in 2023, hidden hourly temperatures were recovered with an RMSE of
+  1.3 degC, and the spatial check found 41 values (0.012%) that the
+  single-station `inmet_qc()` does not.
+* `inmet_homogeneity()` applies the Pettitt, SNHT and Buishand tests to find
+  abrupt changes in a series.
+* `inmet_spei()` computes the Standardized Precipitation Evapotranspiration
+  Index, `inmet_bioclim()` the 19 bioclimatic variables and `inmet_koppen()`
+  the Koeppen-Geiger classification.
+* The formulas of the new functions were checked against the papers: the GML
+  prior on the shape follows Martins and Stedinger (2000) (positive shape
+  favoured, mean 0.10; the sign of the prior was reversed in an early draft),
+  the Koeppen-Geiger rules follow Table 1 of Peel et al. (2007) (summer is the
+  warmer half-year, the Cs/Cw tie rule, the limit of the "d" type), and the
+  SPEI log-logistic fit follows Vicente-Serrano et al. (2010).
+* The GEV and GPD fits were cross-checked against `evd`, `extRemes`, `ismev`,
+  `lmom` and `POT` (`bench/validation-evt.R`): maximum likelihood estimates,
+  standard errors and log-likelihoods agree to 5 or 6 digits, return levels
+  with delta intervals to 1e-4, and the profile-likelihood bounds have a
+  profiled deviance equal to qchisq(0.95, 1) / 2 to 1e-7. The L-moment fit now
+  solves the equation for the shape exactly instead of with the approximation
+  of Hosking et al. (1985), which is off by about 3e-4. In 300 simulated
+  samples of 60 maxima the 100-year level was unbiased and the 95% interval
+  covered 90% (delta) and 96% (profile).
+* Validation on long real series (`bench/validation-long-series.R`): rebuilding
+  the daily data of Sao Paulo - Mirante de Santana (A701, 2006-2025) from the
+  raw archives reproduces the `sp_mirante` data set of margEVT exactly (six
+  variables, 7,086 days, difference 0). For Porto Alegre (A801, 2000-2024,
+  197,451 hourly rows read in 2 s) the IDF curves decrease with duration and
+  increase with the return period, the 24 h GEV fit matches `evd::fgev`, and
+  peaks over a threshold and annual maxima give consistent 10, 50 and 100-year
+  levels of daily rain (112 and 110 mm, 132 and 128 mm, 139 and 134 mm).
+* `inmet_evt_data()` prepares daily series for the non-stationary extreme value
+  models of the margEVT package (complete calendar, year, seasonal harmonics
+  with the margEVT convention, longest run of complete years).
+
 # rmet 0.4.0
 
 ## New features

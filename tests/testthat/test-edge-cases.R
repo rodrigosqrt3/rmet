@@ -118,3 +118,83 @@ test_that("daily variables without any valid value are NA", {
   expect_true(is.na(daily$precip_mm))
   expect_equal(daily$temp_mean_c, 20)
 })
+
+# ---- branches that the rest of the suite does not reach ----------------------
+
+test_that("rows from older and newer station files are ordered by station and time", {
+  df <- data.frame(
+    station_code = c("B", "A", "A"),
+    datetime = as.POSIXct(c("2023-01-01 01:00", "2023-01-01 02:00", "2023-01-01 01:00"), tz = "UTC"),
+    stringsAsFactors = FALSE
+  )
+  out <- rmet:::.drop_superseded(df)
+  expect_equal(out$station_code, c("A", "A", "B"))
+  expect_false(is.unsorted(as.numeric(out$datetime[out$station_code == "A"])))
+})
+
+test_that("data without a station column are handled everywhere", {
+  hourly <- structure(
+    data.frame(datetime = as.POSIXct("2023-01-01", tz = "UTC") + 3600 * 0:47,
+               time_zone = "UTC", precip_mm = 1, temp_dry_c = 20),
+    class = c("rmet_hourly", "rmet_data", "data.frame")
+  )
+  expect_output(print(hourly), "48 rows x 4 columns\n")
+  expect_equal(summary(hourly)$n_rows, 48L)
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+  expect_no_error(plot(hourly))
+
+  daily <- inmet_daily(hourly, tz = "UTC")
+  expect_gte(nrow(daily), 2L)
+
+  daily$n_hours <- 24L
+  monthly <- inmet_monthly(daily)
+  expect_gte(nrow(monthly), 1L)
+
+  maxima <- inmet_annual_maxima(hourly, "precip_mm", min_valid = 0, tz = "UTC")
+  expect_s3_class(maxima, "data.frame")
+  maxima_daily <- inmet_annual_maxima(daily, "precip_mm", min_valid = 0)
+  expect_s3_class(maxima_daily, "data.frame")
+})
+
+test_that("summary reports missing percentages only when there are measurements", {
+  bare <- structure(
+    data.frame(station_code = c("A", "A"),
+               datetime = as.POSIXct("2023-01-01", tz = "UTC") + 3600 * 0:1),
+    class = c("rmet_hourly", "rmet_data", "data.frame")
+  )
+  expect_equal(summary(bare)$n_rows, 2L)
+})
+
+test_that("a log-logistic fit with a non-positive scale gives NA", {
+  expect_true(all(is.na(rmet:::.spei_loglogistic(c(-1, 0, -1)))))
+})
+
+test_that("the QC message says when values were set to NA", {
+  x <- data.frame(station_code = "A",
+                  datetime = as.POSIXct("2023-01-01", tz = "UTC") + 3600 * 0:3,
+                  temp_dry_c = c(20, 21, 99, 22), stringsAsFactors = FALSE)
+  class(x) <- c("rmet_hourly", "rmet_data", "data.frame")
+  expect_message(inmet_qc(x, action = "remove", quiet = FALSE), "set them to NA")
+})
+
+test_that("annual maxima are computed for full years of hourly and daily data", {
+  hours <- as.POSIXct("2022-01-01 00:00", tz = "UTC") + 3600 * (0:(2 * 8760 - 1))
+  set.seed(3)
+  hourly <- data.frame(datetime = hours, time_zone = "UTC",
+                       precip_mm = round(stats::rexp(length(hours), 3), 1))
+  fit <- inmet_annual_maxima(hourly, "precip_mm", duration = 3, tz = "UTC")
+  expect_gte(nrow(fit), 2L)
+  days <- data.frame(date = as.Date("2022-01-01") + 0:729,
+                     precip_mm = round(stats::rexp(730, 0.2), 1))
+  fit_daily <- inmet_annual_maxima(days, "precip_mm")
+  expect_gte(nrow(fit_daily), 2L)
+})
+
+test_that("print names one station in the singular and several in the plural", {
+  make <- function(codes) structure(
+    data.frame(station_code = codes, datetime = as.POSIXct("2023-01-01", tz = "UTC") + seq_along(codes),
+               precip_mm = 1),
+    class = c("rmet_hourly", "rmet_data", "data.frame"))
+  expect_output(print(make("A801")), "1 station\n")
+  expect_output(print(make(c("A801", "A802"))), "2 stations\n")
+})

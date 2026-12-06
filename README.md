@@ -61,7 +61,16 @@ when enough hours are available.
 | `inmet_indices()`, `inmet_spi()` | Climate indices and the Standardized Precipitation Index. |
 | `inmet_normals()`, `inmet_anomaly()` | Climatological normals and anomalies. |
 | `inmet_fill()` | Fill short gaps, always marked. |
-| `inmet_interpolate()` | Estimate a variable at other locations from the stations. |
+| `inmet_fill_neighbors()`, `inmet_qc_spatial()` | Fill long gaps from, and check values against, neighbouring stations. |
+| `inmet_annual_maxima()`, `inmet_gev_fit()`, `inmet_return_levels()` | Block maxima, GEV fits (ML, GML, L-moments) and return levels with delta or profile-likelihood intervals. |
+| `inmet_idf()` | Intensity-duration-frequency curves from hourly rainfall. |
+| `inmet_pot()`, `inmet_gpd_fit()`, `inmet_pot_return_levels()`, `inmet_gpd_stability()` | Peaks over a threshold: declustering, generalized Pareto fit, return levels, threshold diagnostics. |
+| `inmet_homogeneity()` | Pettitt, SNHT and Buishand tests for abrupt changes. |
+| `inmet_spei()`, `inmet_bioclim()`, `inmet_koppen()` | SPEI, the 19 bioclimatic variables and the Koeppen-Geiger class. |
+| `inmet_official_normals()` | The official INMET 1991-2020 normals (rainfall, temperature, humidity, wind, evaporation). |
+| `inmet_et0_grid()`, `inmet_et0_at()` | Maps of design reference evapotranspiration for Brazil (Zenodo), sampled at any points. |
+| `inmet_evt_data()` | Daily series with seasonal harmonics for the non-stationary models of margEVT. |
+| `inmet_interpolate()` | Estimate a variable at other locations (IDW or ordinary kriging with standard error). |
 | `inmet_stations_within()` | Stations inside a box or polygon. |
 | `inmet_derive()` | Vapour pressure deficit, wind components and heat index. |
 | `inmet_qc()` | Flag implausible hourly values. |
@@ -73,6 +82,7 @@ when enough hours are available.
 | `inmet_as_sf()` | Convert stations or data to `sf` points for maps. |
 | `inmet_download()` | Download, validate and update annual ZIP archives. |
 | `inmet_read()` | Read cached archives into a data frame. |
+| `inmet_export_parquet()`, `inmet_read_parquet()` | Export years to Parquet (one file per year, readable from R, Python, DuckDB, Spark) and read them back in about 2 s per year. |
 | `inmet_extract()` | Extract the original CSV files. |
 | `inmet_cache_status()`, `inmet_cache_clear()`, `inmet_cache_dir()` | Manage the cache; set its location with `options(rmet.cache_dir = )`. |
 
@@ -86,8 +96,12 @@ when enough hours are available.
   against the size reported by the server and resumed after interruptions.
   Archives of the current and previous year are re-downloaded when INMET
   publishes a newer version.
-* **Speed.** The data rows are parsed by compiled code: a full year of
-  4 million rows is read in about 20 s.
+* **Speed.** The data rows are parsed by compiled code (a full year of
+  4 million rows in about 14 s). The parsed result of every station file is
+  kept in the cache directory the first time it is read, so reading the same
+  year again takes a few seconds, and a single station a tenth of a second
+  (`inmet_read(parsed_cache = FALSE)` turns this off). See `bench/` for the
+  scripts that reproduce the timings.
 * **Parsing.** Files are read directly from the archives. Date and hour
   formats, Latin-1 and UTF-8 encodings, decimal commas, `-9999` sentinels and
   damaged header text from different years are handled; columns get stable

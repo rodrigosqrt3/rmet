@@ -1,7 +1,7 @@
 Package: rmet
 Type: Package
 Title: Download and Read Brazilian Meteorological Data from INMET
-Version: 0.4.0
+Version: 0.5.0
 Authors@R: person("Rodrigo Fonseca", "Villa",
                   email = "rodrigo03.villa@gmail.com",
                   role = c("aut", "cre"),
@@ -26,12 +26,15 @@ License: GPL (>= 3)
 URL: https://github.com/rodrigosqrt3/rmet
 BugReports: https://github.com/rodrigosqrt3/rmet/issues
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Imports:
     curl (>= 4.0),
     jsonlite
 Suggests:
+    nanoparquet,
+    openxlsx,
+    readxl,
     spelling,
+    terra,
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
@@ -39,3 +42,4 @@ Suggests:
     withr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

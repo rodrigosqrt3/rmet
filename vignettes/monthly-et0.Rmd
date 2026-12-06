@@ -158,6 +158,15 @@ inmet_nearest(c(-30.03, -23.55), c(-51.23, -46.63), n = 2, source = "bundled")[
   , c("location", "rank", "station_code", "station_name", "distance_km")]
 ```
 
+Two reference products need no station data. `inmet_official_normals()` reads the official INMET normals for 1991-2020, and `inmet_et0_at()` samples the maps of design reference evapotranspiration for Brazil (Dias et al. 2020, doi:10.5281/zenodo.3946836) at any points. Both download once into the cache and need the optional packages readxl and terra, so they are not run here:
+
+```{r reference, eval = FALSE}
+rain <- inmet_official_normals("precip")
+rain[rain$station_code == "A801", ]
+
+inmet_et0_at(data.frame(latitude = -30.05, longitude = -51.17))
+```
+
 ## 8. Finding stations with data
 
 Before downloading and reading, `inmet_availability()` lists the stations and

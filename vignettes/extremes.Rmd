@@ -1,0 +1,149 @@
+---
+title: "Extreme Values, Return Levels and IDF Curves"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Extreme Values, Return Levels and IDF Curves}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center",
+  dpi = 150
+)
+library(rmet)
+```
+
+Hourly station records are long enough to estimate how large rare events
+get: the rainfall that is exceeded on average once in 50 years, the highest
+wind gust to design for, or the coldest night to expect. `rmet` offers the two
+classic approaches, block maxima with the generalized extreme value (GEV)
+distribution and peaks over a threshold with the generalized Pareto
+distribution (GPD).
+
+The examples below use simulated rainfall so that they run offline and the
+true answer is known. With real data, replace the simulated data frame by
+`inmet_get(years, stations = "A801")` (or `inmet_daily()` of it): the same
+functions apply. Use at least 15 to 20 years; a few years cannot support
+return periods of decades.
+
+## Block maxima
+
+```{r data}
+set.seed(1)
+n <- 365 * 40
+daily <- data.frame(
+  station_code = "A001",
+  date = seq(as.Date("1985-01-01"), by = "day", length.out = n),
+  precip_mm = rexp(n, 0.2) * (runif(n) < 0.3)
+)
+```
+
+`inmet_annual_maxima()` gives one extreme per station and year. Incomplete
+years are dropped, because a year with missing months has a maximum that is
+biased low.
+
+```{r maxima}
+maxima <- inmet_annual_maxima(daily, "precip_mm", min_valid = 0.9)
+head(maxima)
+```
+
+`inmet_gev_fit()` fits the distribution of those maxima. A positive shape is a
+heavy upper tail, and the likelihood-ratio test says whether the lighter
+Gumbel distribution (shape zero) is enough.
+
+```{r fit}
+fit <- inmet_gev_fit(maxima$value)
+fit
+```
+
+`inmet_return_levels()` does it for every station and adds return levels with
+confidence intervals. The default interval is the delta method, which is
+symmetric; the profile likelihood is asymmetric and more reliable for long
+return periods.
+
+```{r levels}
+inmet_return_levels(maxima, return_period = c(10, 50, 100))
+inmet_return_levels(maxima, return_period = c(10, 100), ci = "profile")
+```
+
+Records of 15 to 30 years often give a poorly determined shape.
+`method = "gml"` (the default of `inmet_return_levels()`) adds the prior of
+Martins and Stedinger (2000), which keeps the shape within plausible values;
+`method = "lmom"` uses L-moments.
+
+## Peaks over a threshold
+
+`inmet_pot()` keeps the independent peaks above a threshold (by default the
+97th percentile of wet days), `inmet_gpd_stability()` helps to choose the
+threshold, and `inmet_pot_return_levels()` converts the fit to return levels.
+
+```{r pot}
+peaks <- inmet_pot(daily, "precip_mm", probability = 0.97)
+nrow(peaks)
+inmet_gpd_stability(daily, probabilities = c(0.9, 0.95, 0.97, 0.99))
+inmet_pot_return_levels(peaks, c(10, 50, 100))
+```
+
+For this simulated rain the exact 50-year level is
+`log(0.3 * 365.25 * 50) / 0.2`, which is
+`r round(log(0.3 * 365.25 * 50) / 0.2, 1)` mm. A single 40-year record is a
+noisy sample: these simulated years happened to be mild (the largest daily
+value is `r round(max(daily$precip_mm), 1)` mm), so both methods estimate a
+lower level, and the wide intervals say so. Over repeated simulations both
+methods are centred on the exact value.
+
+## Intensity-duration-frequency curves
+
+From hourly rainfall, `inmet_idf()` accumulates the rain over several
+durations, fits the GEV to the yearly maxima of each duration and returns the
+depth and intensity for each return period. Depths are made to grow with
+duration, as they must.
+
+```{r idf, eval = FALSE}
+weather <- inmet_get(2000:2024, stations = "A801")
+idf <- inmet_idf(weather, durations = c(1, 3, 6, 12, 24),
+                 return_period = c(2, 10, 50))
+```
+
+INMET reports hourly totals, so durations under one hour cannot be obtained
+from it.
+
+## Non-stationary models with margEVT
+
+The stationary tools above treat every year alike. The
+[margEVT](https://github.com/rodrigosqrt3/margEVT) package fits a
+non-homogeneous Poisson process whose parameters depend on covariates, such as
+the season or the ENSO state, and gives conditional and marginal return
+levels. `inmet_evt_data()` prepares the daily series for it: a complete
+calendar, the year, the seasonal harmonics (with margEVT's convention) and
+the longest run of years with enough days observed.
+
+```{r margevt, eval = FALSE}
+hourly <- inmet_qc(inmet_get(2007:2025, stations = "A701"), action = "remove")
+daily  <- inmet_daily(hourly, min_hours = 20)
+evt    <- inmet_evt_data(daily, "precip_mm", keep = "temp_max_c", complete = 0.9)
+
+u   <- quantile(evt$precip_mm, 0.95, na.rm = TRUE)
+fit <- margEVT::fit_nhpp(precip_mm ~ cos1 + sen1 + cos2 + sen2,
+                         data = evt, threshold = u)
+```
+
+## Is the series stable?
+
+Extreme value methods assume the series is stationary. `inmet_homogeneity()`
+looks for sudden changes in the mean of a yearly series (a change of sensor or
+site), and `inmet_qc_spatial()` finds values that neighbouring stations
+contradict, before they become the maximum of a year:
+
+```{r homogeneity}
+yearly <- aggregate(precip_mm ~ format(date, "%Y"), daily, sum)
+names(yearly) <- c("year", "precip_mm")
+yearly$station_code <- "A001"
+inmet_homogeneity(yearly, "precip_mm", nsim = 200)
+```
