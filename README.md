@@ -9,11 +9,6 @@ stations of Brazil's National Institute of Meteorology (INMET). It handles the
 format and encoding changes across years, validates and resumes downloads,
 keeps a local cache up to date, and builds daily summaries in local time.
 
-> **Upgrading from rmet 0.1.0 or 0.2.0?** The station catalogue bundled with
-> those versions was incorrect (most station codes pointed to the wrong
-> station). Please upgrade and re-check any station metadata obtained offline
-> or with `source = "bundled"`. See [NEWS](NEWS.md) for all corrections.
-
 ## Installation
 
 ```r
