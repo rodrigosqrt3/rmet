@@ -35,10 +35,10 @@
 
 \item{n}{Number of rows to print.}
 
-\item{row.names, optional}{Passed on to \code{\link[=as.data.frame]{as.data.frame()}}.}
+\item{row.names, optional}{Passed on to \code{\link[base:as.data.frame]{base::as.data.frame()}}.}
 
 \item{y, type, xlab, ylab}{For \code{plot()}: ignored \code{y}, and graphical arguments
-passed on; \code{...} goes to \code{\link[graphics:plot.default]{graphics::plot()}}.}
+passed on; \code{...} goes to \code{\link[graphics:plot]{graphics::plot()}}.}
 
 \item{variable}{For \code{plot()}: name of the numeric column to draw. Default:
 the first of air temperature, mean temperature, precipitation, or the

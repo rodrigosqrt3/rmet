@@ -19,6 +19,19 @@
 #'   describe the climate; [inmet_fill()] fills short gaps.
 #' * [inmet_nearest()], [inmet_stations_within()] and [inmet_interpolate()]
 #'   relate stations to locations and areas.
+#' * [inmet_annual_maxima()], [inmet_gev_fit()], [inmet_return_levels()] and
+#'   [inmet_idf()] analyse extremes with block maxima; [inmet_pot()],
+#'   [inmet_gpd_fit()] and [inmet_pot_return_levels()] with peaks over a
+#'   threshold.
+#' * [inmet_fill_neighbors()] and [inmet_qc_spatial()] fill and check values
+#'   against neighbouring stations; [inmet_homogeneity()] tests series for
+#'   abrupt changes.
+#' * [inmet_spei()], [inmet_bioclim()] and [inmet_koppen()] give drought,
+#'   bioclimatic and climate-class descriptions.
+#' * [inmet_official_normals()], [inmet_et0_grid()] and [inmet_et0_at()] bring
+#'   in INMET's official normals and the design evapotranspiration maps.
+#' * [inmet_export_parquet()] and [inmet_read_parquet()] store years as Parquet;
+#'   [inmet_evt_data()] prepares daily series for margEVT.
 #' * [inmet_availability()] shows which stations are in the cached archives.
 #' * [inmet_as_sf()] converts stations or data to spatial points.
 #' * [inmet_download()], [inmet_read()], and [inmet_extract()] give

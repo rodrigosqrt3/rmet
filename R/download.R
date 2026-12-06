@@ -146,7 +146,7 @@ inmet_download <- function(
     if (identical(status, 200L) && already > 0) .drop_prefix(partfile, already)
     expected <- .expected_size(status, headers, already)
 
-    size <- if (file.exists(partfile)) file.size(partfile) else 0
+    size <- max(0, file.size(partfile), na.rm = TRUE)
     if (!quiet) {
       if (is.na(expected)) {
         message(sprintf("  Total on disk: %.1f MB", size / 1e6))

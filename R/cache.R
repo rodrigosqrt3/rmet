@@ -111,21 +111,35 @@ inmet_cache_clear <- function(
   }
   targets <- unique(targets)
 
-  if (!length(targets)) {
+  # parsed data of the station files (see inmet_read(parsed_cache = ))
+  parsed <- if (is.null(years)) {
+    list.files(dest_dir, pattern = "^\\d{4}\\.parsed$", full.names = TRUE)
+  } else {
+    file.path(dest_dir, paste0(years, ".parsed"))
+  }
+  parsed <- parsed[dir.exists(parsed)]
+
+  if (!length(targets) && !length(parsed)) {
     message("Nothing to delete.")
     return(invisible(NULL))
   }
   if (ask) {
     answer <- readline(sprintf("Delete %d cached file(s) from '%s'? [y/N] ",
-                               length(targets), dest_dir))
+                               length(targets) + length(parsed), dest_dir))
     if (!grepl("^[Yy]", answer)) {
       message("Aborted.")
       return(invisible(NULL))
     }
   }
 
-  removed <- file.remove(targets)
-  message(sprintf("Deleted %d/%d file(s).", sum(removed), length(targets)))
+  if (length(targets)) {
+    removed <- file.remove(targets)
+    message(sprintf("Deleted %d/%d file(s).", sum(removed), length(targets)))
+  }
+  if (length(parsed)) {
+    unlink(parsed, recursive = TRUE, force = TRUE)
+    message(sprintf("Deleted parsed data of %d year(s).", length(parsed)))
+  }
   invisible(NULL)
 }
 

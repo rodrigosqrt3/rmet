@@ -8,7 +8,7 @@
 #'
 #' @param x,object An object returned by one of the functions above.
 #' @param n Number of rows to print.
-#' @param row.names,optional Passed on to [as.data.frame()].
+#' @param row.names,optional Passed on to [base::as.data.frame()].
 #' @param ... Further arguments, ignored.
 #'
 #' @return `print()` returns `x` invisibly. `summary()` returns a data frame

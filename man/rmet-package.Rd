@@ -27,6 +27,19 @@ evapotranspiration and derived variables; \code{\link[=inmet_pet_thornthwaite]{i
 describe the climate; \code{\link[=inmet_fill]{inmet_fill()}} fills short gaps.
 \item \code{\link[=inmet_nearest]{inmet_nearest()}}, \code{\link[=inmet_stations_within]{inmet_stations_within()}} and \code{\link[=inmet_interpolate]{inmet_interpolate()}}
 relate stations to locations and areas.
+\item \code{\link[=inmet_annual_maxima]{inmet_annual_maxima()}}, \code{\link[=inmet_gev_fit]{inmet_gev_fit()}}, \code{\link[=inmet_return_levels]{inmet_return_levels()}} and
+\code{\link[=inmet_idf]{inmet_idf()}} analyse extremes with block maxima; \code{\link[=inmet_pot]{inmet_pot()}},
+\code{\link[=inmet_gpd_fit]{inmet_gpd_fit()}} and \code{\link[=inmet_pot_return_levels]{inmet_pot_return_levels()}} with peaks over a
+threshold.
+\item \code{\link[=inmet_fill_neighbors]{inmet_fill_neighbors()}} and \code{\link[=inmet_qc_spatial]{inmet_qc_spatial()}} fill and check values
+against neighbouring stations; \code{\link[=inmet_homogeneity]{inmet_homogeneity()}} tests series for
+abrupt changes.
+\item \code{\link[=inmet_spei]{inmet_spei()}}, \code{\link[=inmet_bioclim]{inmet_bioclim()}} and \code{\link[=inmet_koppen]{inmet_koppen()}} give drought,
+bioclimatic and climate-class descriptions.
+\item \code{\link[=inmet_official_normals]{inmet_official_normals()}}, \code{\link[=inmet_et0_grid]{inmet_et0_grid()}} and \code{\link[=inmet_et0_at]{inmet_et0_at()}} bring
+in INMET's official normals and the design evapotranspiration maps.
+\item \code{\link[=inmet_export_parquet]{inmet_export_parquet()}} and \code{\link[=inmet_read_parquet]{inmet_read_parquet()}} store years as Parquet;
+\code{\link[=inmet_evt_data]{inmet_evt_data()}} prepares daily series for margEVT.
 \item \code{\link[=inmet_availability]{inmet_availability()}} shows which stations are in the cached archives.
 \item \code{\link[=inmet_as_sf]{inmet_as_sf()}} converts stations or data to spatial points.
 \item \code{\link[=inmet_download]{inmet_download()}}, \code{\link[=inmet_read]{inmet_read()}}, and \code{\link[=inmet_extract]{inmet_extract()}} give
@@ -45,6 +58,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Rodrigo Fonseca Villa \email{rodrigo03.villa@gmail.com} (\href{https://orcid.org/0009-0005-2938-2270}{ORCID})
+
+Authors:
+\itemize{
+  \item Rodrigo Fonseca Villa \email{rodrigo03.villa@gmail.com} (\href{https://orcid.org/0009-0005-2938-2270}{ORCID})
+}
 
 }
 \keyword{internal}

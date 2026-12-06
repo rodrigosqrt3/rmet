@@ -20,6 +20,13 @@
 #'   (default). INMET files contain such rows for periods when a station was
 #'   not reporting. Use `FALSE` to keep them, for example to obtain a regular
 #'   hourly grid.
+#' @param parsed_cache Keep the parsed data of every station file that is read
+#'   in `<dest_dir>/<year>.parsed/`, and load it from there next time
+#'   (default). A full year then reads in a few seconds instead of about 20,
+#'   and a single station in a fraction of a second. The cache uses roughly
+#'   the size of the archive in disk space, is discarded when the archive
+#'   changes, and is removed by [inmet_cache_clear()]. Use `FALSE` to read
+#'   from the archive only, or set `options(rmet.parsed_cache = FALSE)`.
 #' @param quiet Suppress progress messages.
 #'
 #' @return A data frame with one row per station and hour, sorted by station
@@ -78,12 +85,14 @@ inmet_read <- function(
     start_date = NULL,
     end_date = NULL,
     drop_empty = TRUE,
+    parsed_cache = getOption("rmet.parsed_cache", TRUE),
     quiet = FALSE
 ) {
   years <- .validate_years(years)
   dest_dir <- .validate_directory(dest_dir, "dest_dir")
   quiet <- .validate_flag(quiet, "quiet")
   drop_empty <- .validate_flag(drop_empty, "drop_empty")
+  parsed_cache <- .validate_flag(parsed_cache, "parsed_cache")
   tz <- .validate_timezone(tz)
   stations <- .validate_character_filter(stations, "stations", uppercase = TRUE)
   variables <- .validate_character_filter(variables, "variables")
@@ -106,12 +115,15 @@ inmet_read <- function(
     listing <- .archive_csv_listing(archive)
     if (is.null(listing)) stop("Archive is invalid or incomplete: ", archive, call. = FALSE)
     entries <- listing$Name
+    entry_index <- seq_along(entries)
     sizes <- stats::setNames(listing$Length, listing$Name)
 
     if (!is.null(stations)) {
       codes <- vapply(entries, .extract_station_code, character(1), USE.NAMES = FALSE)
-      entries <- entries[!is.na(codes) & codes %in% stations]
-      found_stations <- c(found_stations, codes[!is.na(codes) & codes %in% stations])
+      selected <- !is.na(codes) & codes %in% stations
+      entries <- entries[selected]
+      entry_index <- entry_index[selected]
+      found_stations <- c(found_stations, codes[selected])
       if (!length(entries)) {
         warning(sprintf("No matching stations found in year %d.", year), call. = FALSE)
         next
@@ -120,10 +132,16 @@ inmet_read <- function(
     if (!quiet) message("Reading year ", year, " (", length(entries), " file(s)) ...")
 
     # Newest file versions first, so that their rows win in .drop_superseded()
-    entries <- entries[order(-as.numeric(.entry_end_date(entries)), na.last = TRUE)]
-    by_year[[k]] <- .safe_rbind(lapply(entries, function(entry) {
-      .read_archive_entry(archive, entry, sizes[[entry]], work_dir, tz, variables,
-                          bounds, drop_empty)
+    # (grouped by station, so that the result is already sorted for archives
+    # with one file per station)
+    codes <- vapply(entries, .extract_station_code, character(1), USE.NAMES = FALSE)
+    ordering <- order(codes, -as.numeric(.entry_end_date(entries)), na.last = TRUE)
+    entries <- entries[ordering]
+    entry_index <- entry_index[ordering]
+    cache <- .parsed_cache_open(archive, parsed_cache)
+    by_year[[k]] <- .safe_rbind(lapply(seq_along(entries), function(i) {
+      .read_archive_entry(archive, entries[[i]], sizes[[entries[[i]]]], work_dir, tz,
+                          variables, bounds, drop_empty, cache, entry_index[[i]])
     }))
   }
 
@@ -206,7 +224,11 @@ inmet_read <- function(
 # Parses one station file; problems become warnings so that a single damaged
 # file does not abort reading a whole year.
 .read_archive_entry <- function(archive, entry, size, work_dir, tz, variables,
-                                bounds, drop_empty) {
+                                bounds, drop_empty, cache = NULL, entry_index = NA_integer_) {
+  cached <- .parsed_cache_get(cache, entry_index)
+  if (!(length(cached) == 1L && is.na(cached))) {
+    return(.filter_entry(cached, tz, variables, bounds, drop_empty))
+  }
   bytes <- tryCatch(
     .read_entry_bytes(archive, entry, size, work_dir),
     error = function(e) {
@@ -223,6 +245,7 @@ inmet_read <- function(
     }
   )
   if (is.null(parsed)) return(NULL)
+  .parsed_cache_put(cache, entry_index, parsed$data)
   .filter_entry(parsed$data, tz, variables, bounds, drop_empty)
 }
 

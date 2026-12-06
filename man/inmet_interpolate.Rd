@@ -8,6 +8,8 @@ inmet_interpolate(
   x,
   targets,
   variable,
+  method = c("idw", "kriging"),
+  model = c("spherical", "exponential"),
   power = 2,
   k = 5L,
   max_distance_km = Inf
@@ -22,7 +24,13 @@ single period. Stations with a missing value are ignored.}
 
 \item{variable}{Name of the numeric column of \code{x} to interpolate.}
 
-\item{power}{Exponent of the distance in the weights (2 by default).}
+\item{method}{\code{"idw"} (inverse-distance weighting, the default) or
+\code{"kriging"} (ordinary kriging with a variogram fitted to the stations).}
+
+\item{model}{Variogram model for kriging: \code{"spherical"} or \code{"exponential"}.}
+
+\item{power}{Exponent of the distance in the weights (2 by default; IDW
+only).}
 
 \item{k}{Number of nearest stations used for each target.}
 
@@ -32,14 +40,24 @@ used; targets without any station in range get \code{NA}.}
 \value{
 \code{targets} with the interpolated column (named as \code{variable}),
 \code{n_stations} (stations used) and \code{nearest_km} (distance to the closest
-one).
+one). With kriging there is also \code{se}, the kriging standard error, and the
+fitted variogram (\code{model}, \code{nugget}, \code{psill}, \code{range_km}) is kept in the
+\code{variogram} attribute.
 }
 \description{
 Estimates a variable at any location (for example, the centroids of
 municipalities or the points of a grid) from the values observed at the
-stations, by inverse-distance weighting of the nearest stations.
+stations, by inverse-distance weighting or ordinary kriging of the nearest stations.
 }
 \details{
+Kriging fits the semivariogram once, to all stations, as a nugget plus a
+spherical or exponential component (range searched on a grid, nugget and
+partial sill by weighted least squares on binned semivariances, distances
+in km), then solves the ordinary-kriging system on the \code{k} nearest stations
+of each target. Unlike IDW it can say how uncertain the estimate is (\code{se}),
+and the weights account for clustering of stations. At least five stations
+with distinct coordinates are required.
+
 A target that coincides with a station gets that station's value. Inverse
 distance weighting is simple and makes no assumption about the spatial
 structure, but it cannot extrapolate beyond the observed values, ignores

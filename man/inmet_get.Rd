@@ -13,6 +13,7 @@ inmet_get(
   start_date = NULL,
   end_date = NULL,
   drop_empty = TRUE,
+  parsed_cache = getOption("rmet.parsed_cache", TRUE),
   max_tries = 15L,
   force = FALSE,
   check_updates = TRUE,
@@ -42,6 +43,14 @@ format, interpreted in \code{tz}.}
 (default). INMET files contain such rows for periods when a station was
 not reporting. Use \code{FALSE} to keep them, for example to obtain a regular
 hourly grid.}
+
+\item{parsed_cache}{Keep the parsed data of every station file that is read
+in \verb{<dest_dir>/<year>.parsed/}, and load it from there next time
+(default). A full year then reads in a few seconds instead of about 20,
+and a single station in a fraction of a second. The cache uses roughly
+the size of the archive in disk space, is discarded when the archive
+changes, and is removed by \code{\link[=inmet_cache_clear]{inmet_cache_clear()}}. Use \code{FALSE} to read
+from the archive only, or set \code{options(rmet.parsed_cache = FALSE)}.}
 
 \item{max_tries}{Maximum attempts per year.}
 
