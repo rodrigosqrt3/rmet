@@ -4,3 +4,9 @@ src/*.so
 src/*.dll
 vignettes/*.html
 Rplots.pdf
+
+# R session files
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
