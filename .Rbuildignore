@@ -1,0 +1,14 @@
+^\.github$
+^LICENSE$
+^.*\.Rproj$
+^\.Rproj\.user$
+^AGENTS\.md$
+^CONTRIBUTING\.md$
+^cran-comments\.md$
+^main\.pdf$
+^main\.tex$
+^data-raw$
+^bench$
+^\.RData$
+^\.Rhistory$
+^bibliografia$
