@@ -2,7 +2,6 @@
 ^LICENSE$
 ^.*\.Rproj$
 ^\.Rproj\.user$
-^AGENTS\.md$
 ^CONTRIBUTING\.md$
 ^cran-comments\.md$
 ^main\.pdf$
